@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Secret Santa Assignment</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 50px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        .santa-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+        
+        .name {
+            color: #667eea;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        
+        .person-pic {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #667eea;
+            margin: 20px auto;
+            display: block;
+        }
+        
+        .assignment-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin: 30px 0;
+            font-size: 1.3em;
+        }
+        
+        .assignment-name {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .assignment-pic {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid white;
+            margin: 20px auto;
+            display: block;
+        }
+        
+        .pics-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .pic-wrapper {
+            text-align: center;
+        }
+        
+        .pic-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 10px;
+        }
+        
+        .message {
+            color: #666;
+            margin-top: 30px;
+            font-size: 0.9em;
+        }
+        
+        .back-link {
+            display: inline-block;
+            margin-top: 30px;
+            color: #667eea;
+            text-decoration: none;
+            font-size: 1em;
+        }
+        
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="santa-icon">🎅</div>
+        <h1>Your Secret Santa Assignment</h1>
+        
+        {% if person_pic %}
+        <img src="{{ person_pic }}" alt="{{ name }}" class="person-pic" onerror="this.style.display='none'">
+        {% endif %}
+        
+        <p class="name">{{ name }}</p>
+        
+        <div class="assignment-box">
+            <p>You are assigned:</p>
+            <p class="assignment-name">{{ assignment }}</p>
+            {% if assignment_pic %}
+            <img src="{{ assignment_pic }}" alt="{{ assignment }}" class="assignment-pic" onerror="this.style.display='none'">
+            {% endif %}
+        </div>
+        
+        <p class="message">Keep this secret until the gift exchange! 🤫</p>
+        <a href="/" class="back-link">← Back to Home</a>
+    </div>
+</body>
+</html>
+

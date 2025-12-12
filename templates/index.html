@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secret Santa Assignment</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .friends-list {
+            list-style: none;
+            margin: 30px 0;
+        }
+        
+        .friend-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 15px 0;
+            border-radius: 10px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .friend-item.viewed {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+            opacity: 0.7;
+        }
+        
+        .friend-item:hover:not(.viewed) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .friend-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            padding: 20px;
+            color: white;
+            text-decoration: none;
+            font-size: 1.2em;
+            font-weight: 500;
+            text-align: center;
+            position: relative;
+        }
+        
+        .friend-link:hover {
+            color: white;
+        }
+        
+        .friend-pic {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid rgba(255, 255, 255, 0.5);
+            flex-shrink: 0;
+        }
+        
+        .friend-name {
+            flex: 1;
+        }
+        
+        .viewed-badge {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.3);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.7em;
+        }
+        
+        .empty-message {
+            text-align: center;
+            color: #666;
+            padding: 40px;
+            font-size: 1.2em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎅 Secret Santa</h1>
+        <p class="subtitle">Click on your name to view your assignment</p>
+        
+        {% if friends %}
+            <ul class="friends-list">
+                {% for friend in friends %}
+                <li class="friend-item {% if friend.viewed %}viewed{% endif %}">
+                    <a href="/view/{{ friend.name }}" class="friend-link">
+                        {% if friend.picture %}
+                        <img src="{{ friend.picture }}" alt="{{ friend.name }}" class="friend-pic" onerror="this.style.display='none'">
+                        {% endif %}
+                        <span class="friend-name">{{ friend.name }}</span>
+                        {% if friend.viewed %}
+                        <span class="viewed-badge">✓ Viewed</span>
+                        {% endif %}
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="empty-message">
+                No friends in the list.
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>
+
+
