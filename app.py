@@ -120,25 +120,19 @@ def get_picture_path(name):
         return None
 
 def assign_secret_santa(friends_list, retry_count=0):
-    """Generate Secret Santa assignments ensuring no self-assignments."""
+    """Generate deterministic Secret Santa assignments for serverless deployments."""
     print(f"[DEBUG] assign_secret_santa called with {len(friends_list)} friends: {friends_list} (retry: {retry_count})")
 
     if len(friends_list) < 2:
         print("[DEBUG] Not enough friends, returning empty")
         return {}
 
-    givers = friends_list[:]
-    receivers = friends_list[:]
-
-    for _ in range(100):
-        random.shuffle(receivers)
-        if all(giver != receiver for giver, receiver in zip(givers, receivers)):
-            assignments = dict(zip(givers, receivers))
-            print(f"[DEBUG] Assignments complete: {len(assignments)} assignments")
-            return assignments
-
-    print("[ERROR] Could not generate valid assignments")
-    return {}
+    assignments = {
+        giver: friends_list[(index + 1) % len(friends_list)]
+        for index, giver in enumerate(friends_list)
+    }
+    print(f"[DEBUG] Assignments complete: {len(assignments)} assignments")
+    return assignments
 
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
@@ -195,15 +189,15 @@ async def view_assignment(request: Request, name: str):
                 "message": "You have already viewed your assignment!"
             })
         
-        # Get assignment
-        if name not in data['assignments']:
-            # print(f"[ERROR] No assignment found for {name}")
-            print(f"[DEBUG] Available assignments: {list(data.get('assignments', {}).keys())}")
-            return templates.TemplateResponse("error.html", {
-                "request": request,
-                "message": "No assignment found. Please regenerate assignments."
-            })
-        
+        # Recreate assignments for serverless deployments when local JSON data is unavailable.
+        if name not in data.get('assignments', {}):
+            data['assignments'] = assign_secret_santa(data['friends'])
+            if name not in data['assignments']:
+                return templates.TemplateResponse("error.html", {
+                    "request": request,
+                    "message": "No assignment found. Please regenerate assignments."
+                })
+
         assignment = data['assignments'][name]
         # print(f"[DEBUG] Assignment found: {name} -> {assignment}")
         
