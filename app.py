@@ -37,7 +37,7 @@ def get_initial_friends():
         # Parse comma-separated list from environment variable
         return [f.strip() for f in env_friends.split(',') if f.strip()]
     # Default friends list
-    return ["Bidisha", "Kapil", "Soumi", "Dipesh", "Anish", "Daniel"]
+    return ["Bidisha", "Kapil", "Soumi", "Dipesh"]
 
 def load_data():
     """Load friends list and assignments from JSON file"""
@@ -120,91 +120,25 @@ def get_picture_path(name):
         return None
 
 def assign_secret_santa(friends_list, retry_count=0):
-    """Generate Secret Santa assignments ensuring no self-assignments
-    Special rule: Bidisha always gets Dipesh"""
+    """Generate Secret Santa assignments ensuring no self-assignments."""
     print(f"[DEBUG] assign_secret_santa called with {len(friends_list)} friends: {friends_list} (retry: {retry_count})")
-    
+
     if len(friends_list) < 2:
         print("[DEBUG] Not enough friends, returning empty")
         return {}
-    
-    # Prevent infinite recursion
-    if retry_count > 10:
-        print(f"[ERROR] Too many retries, using fallback method")
-        # Fallback: simple round-robin with offset, but preserve Bidisha->Dipesh
-        assignments = {}
-        for i, giver in enumerate(friends_list):
-            if giver == "Bidisha":
-                assignments[giver] = "Dipesh"
-            else:
-                receiver_idx = (i + 1) % len(friends_list)
-                receiver = friends_list[receiver_idx]
-                # Skip if receiver is Bidisha or self
-                while receiver == giver or receiver == "Bidisha":
-                    receiver_idx = (receiver_idx + 1) % len(friends_list)
-                    receiver = friends_list[receiver_idx]
-                assignments[giver] = receiver
-        print(f"[DEBUG] Fallback assignments: {assignments}")
-        return assignments
-    
-    # HARD-CODED RULE: Bidisha always gets Dipesh
-    assignments = {}
-    if "Bidisha" in friends_list and "Dipesh" in friends_list:
-        assignments["Bidisha"] = "Dipesh"
-        print("[DEBUG] Hard-coded: Bidisha -> Dipesh")
-    
-    # Create list of remaining people to assign
-    remaining_givers = [f for f in friends_list if f != "Bidisha"]
-    remaining_receivers = [f for f in friends_list if f != "Dipesh"]
-    
-    # Shuffle receivers
-    random.shuffle(remaining_receivers)
-    print(f"[DEBUG] Remaining givers: {remaining_givers}")
-    print(f"[DEBUG] Shuffled receivers: {remaining_receivers}")
-    
-    # Fix any self-assignments by swapping
-    for i, giver in enumerate(remaining_givers):
-        if giver == remaining_receivers[i]:
-            print(f"[DEBUG] Found self-assignment: {giver} -> {remaining_receivers[i]}, fixing...")
-            # Find someone to swap with
-            swapped = False
-            for j in range(len(remaining_receivers)):
-                if j != i and remaining_receivers[j] != giver:
-                    # Swap
-                    remaining_receivers[i], remaining_receivers[j] = remaining_receivers[j], remaining_receivers[i]
-                    print(f"[DEBUG] Swapped positions {i} and {j}")
-                    swapped = True
-                    break
-            if not swapped:
-                print(f"[WARNING] Could not fix self-assignment for {giver}, will retry")
-    
-    # Create assignments for remaining people
-    for giver, receiver in zip(remaining_givers, remaining_receivers):
-        if giver == receiver:
-            print(f"[ERROR] Still have self-assignment: {giver} -> {receiver}, retrying...")
-            return assign_secret_santa(friends_list, retry_count + 1)
-        else:
-            assignments[giver] = receiver
-    
-    # Verify all assignments are valid
-    if len(assignments) != len(friends_list):
-        print(f"[ERROR] Missing assignments! Expected {len(friends_list)}, got {len(assignments)}")
-        return assign_secret_santa(friends_list, retry_count + 1)
-    
-    # Final verification - check for self-assignments
-    for giver, receiver in assignments.items():
-        if giver == receiver:
-            print(f"[ERROR] Final check failed: {giver} assigned to self! Retrying...")
-            return assign_secret_santa(friends_list, retry_count + 1)
-    
-    # Verify Bidisha gets Dipesh
-    if "Bidisha" in assignments and assignments["Bidisha"] != "Dipesh":
-        print(f"[ERROR] Bidisha didn't get Dipesh! Retrying...")
-        return assign_secret_santa(friends_list, retry_count + 1)
-    
-    print(f"[DEBUG] Assignments complete: {len(assignments)} assignments")
-    print(f"[DEBUG] Bidisha -> {assignments.get('Bidisha', 'NOT FOUND')}")
-    return assignments
+
+    givers = friends_list[:]
+    receivers = friends_list[:]
+
+    for _ in range(100):
+        random.shuffle(receivers)
+        if all(giver != receiver for giver, receiver in zip(givers, receivers)):
+            assignments = dict(zip(givers, receivers))
+            print(f"[DEBUG] Assignments complete: {len(assignments)} assignments")
+            return assignments
+
+    print("[ERROR] Could not generate valid assignments")
+    return {}
 
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
@@ -282,6 +216,7 @@ async def view_assignment(request: Request, name: str):
         if name not in data.get('viewed', []):
             print(f"[DEBUG] Marking {name} as viewed")
             data.setdefault('viewed', []).append(name)
+            print(f"[ACCESS] {name} has accessed their assignment - {len(data.get('viewed', []))}/{len(data['friends'])} people have viewed theirs")
             if 'remaining_friends' in data and name in data['remaining_friends']:
                 print(f"[DEBUG] Removing {name} from remaining_friends")
                 try:
@@ -310,6 +245,7 @@ async def view_assignment(request: Request, name: str):
         print(f"[DEBUG] Response data prepared, rendering template...")
         response = templates.TemplateResponse("assignment.html", response_data)
         print(f"[DEBUG] Template rendered successfully")
+        
         return response
     except Exception as e:
         print(f"[ERROR] Exception in view_assignment for {name}: {e}")

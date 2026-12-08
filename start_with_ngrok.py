@@ -43,8 +43,8 @@ if not authtoken:
 print("\n🚀 Starting FastAPI server on port 8000...")
 uvicorn_process = subprocess.Popen(
     [sys.executable, "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"],
-    stdout=subprocess.PIPE,
-    stderr=subprocess.PIPE
+    stdout=None,
+    stderr=None
 )
 
 # Wait a moment for the server to start
@@ -97,8 +97,8 @@ try:
                 print("💡 Restarting server...")
                 uvicorn_process = subprocess.Popen(
                     [sys.executable, "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"],
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE
+                    stdout=None,
+                    stderr=None
                 )
                 time.sleep(3)
                 print("✅ Server restarted!")

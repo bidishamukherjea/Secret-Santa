@@ -17,7 +17,7 @@ def reset_to_production():
         print(f"ℹ️  {DATA_FILE} doesn't exist - already in clean state")
     
     print("\n📝 Default friends list:")
-    default_friends = ["Bidisha", "Kapil", "Soumi", "Dipesh", "Anish", "Daniel"]
+    default_friends = ["Bidisha", "Kapil", "Soumi", "Dipesh"]
     for i, friend in enumerate(default_friends, 1):
         print(f"   {i}. {friend}")
     
