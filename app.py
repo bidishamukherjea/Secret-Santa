@@ -9,6 +9,8 @@ import json
 import os
 import uvicorn
 from pathlib import Path
+from urllib import request as urllib_request
+from urllib.parse import quote
 
 app = FastAPI()
 
@@ -28,6 +30,66 @@ async def add_ngrok_headers(request: Request, call_next):
     return response
 
 DATA_FILE = 'secret_santa_data.json'
+DATA_KEY = 'secret-santa:data:v1'
+
+
+def get_redis_credentials():
+    base_url = os.environ.get('KV_REST_API_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
+    token = os.environ.get('KV_REST_API_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')
+    return (base_url.rstrip('/') if base_url else None), token
+
+
+def load_shared_data():
+    base_url, token = get_redis_credentials()
+    if not base_url or not token:
+        return None
+    try:
+        req = urllib_request.Request(
+            f"{base_url}/get/{quote(DATA_KEY, safe='')}",
+            headers={'Authorization': f'Bearer {token}'},
+            method='GET'
+        )
+        with urllib_request.urlopen(req, timeout=5) as response:
+            result = json.loads(response.read().decode('utf-8')).get('result')
+            return json.loads(result) if result else None
+    except Exception as error:
+        print(f"[WARNING] Shared storage read failed: {error}")
+        return None
+
+
+def save_shared_data(data):
+    base_url, token = get_redis_credentials()
+    if not base_url or not token:
+        return False
+    try:
+        value = quote(json.dumps(data), safe='')
+        req = urllib_request.Request(
+            f"{base_url}/set/{quote(DATA_KEY, safe='')}/{value}",
+            headers={'Authorization': f'Bearer {token}'},
+            method='POST'
+        )
+        with urllib_request.urlopen(req, timeout=5) as response:
+            return response.status == 200
+    except Exception as error:
+        print(f"[ERROR] Shared storage write failed: {error}")
+        return False
+
+
+def delete_shared_data():
+    base_url, token = get_redis_credentials()
+    if not base_url or not token:
+        return False
+    try:
+        req = urllib_request.Request(
+            f"{base_url}/del/{quote(DATA_KEY, safe='')}",
+            headers={'Authorization': f'Bearer {token}'},
+            method='POST'
+        )
+        with urllib_request.urlopen(req, timeout=5) as response:
+            return response.status == 200
+    except Exception as error:
+        print(f"[ERROR] Shared storage delete failed: {error}")
+        return False
 
 # Initial friends list - can be overridden with environment variable
 def get_initial_friends():
@@ -40,7 +102,17 @@ def get_initial_friends():
     return ["Bidisha", "Kapil", "Soumi", "Dipesh"]
 
 def load_data():
-    """Load friends list and assignments from JSON file"""
+    """Load friends list and assignments from shared storage or JSON fallback"""
+    shared_data = load_shared_data()
+    if shared_data:
+        print("[DEBUG] Loaded data from shared storage")
+        if 'remaining_friends' not in shared_data:
+            shared_data['remaining_friends'] = [
+                friend for friend in shared_data['friends']
+                if friend not in shared_data.get('viewed', [])
+            ]
+        return shared_data
+
     print(f"[DEBUG] load_data called, checking for {DATA_FILE}")
     if os.path.exists(DATA_FILE):
         try:
@@ -72,7 +144,10 @@ def load_data():
     }
 
 def save_data(data):
-    """Save friends list and assignments to JSON file"""
+    """Save friends list and assignments to shared storage and JSON fallback"""
+    saved_shared = save_shared_data(data)
+    if saved_shared:
+        print("[DEBUG] Data saved to shared storage")
     try:
         print(f"[DEBUG] save_data called, saving {len(data.get('friends', []))} friends")
         # Use atomic write to prevent corruption
@@ -277,8 +352,9 @@ async def reset():
 
 @app.post("/reset-prod")
 async def reset_production():
-    """Reset everything to production state - deletes data file"""
+    """Reset everything to production state - deletes shared and local data"""
     try:
+        delete_shared_data()
         if os.path.exists(DATA_FILE):
             os.remove(DATA_FILE)
             return RedirectResponse(url="/admin?reset_prod=success", status_code=303)

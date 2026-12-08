@@ -125,15 +125,22 @@
             <ul class="friends-list">
                 {% for friend in friends %}
                 <li class="friend-item {% if friend.viewed %}viewed{% endif %}">
+                    {% if friend.viewed %}
+                    <div class="friend-link" aria-disabled="true">
+                        {% if friend.picture %}
+                        <img src="{{ friend.picture }}" alt="{{ friend.name }}" class="friend-pic" onerror="this.style.display='none'">
+                        {% endif %}
+                        <span class="friend-name">{{ friend.name }}</span>
+                        <span class="viewed-badge">✓ Viewed</span>
+                    </div>
+                    {% else %}
                     <a href="/view/{{ friend.name }}" class="friend-link">
                         {% if friend.picture %}
                         <img src="{{ friend.picture }}" alt="{{ friend.name }}" class="friend-pic" onerror="this.style.display='none'">
                         {% endif %}
                         <span class="friend-name">{{ friend.name }}</span>
-                        {% if friend.viewed %}
-                        <span class="viewed-badge">✓ Viewed</span>
-                        {% endif %}
                     </a>
+                    {% endif %}
                 </li>
                 {% endfor %}
             </ul>
